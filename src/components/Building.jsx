@@ -34,7 +34,7 @@ function useSignTexture(text, color) {
   }, [text, color])
 }
 
-// A project shop: colored walls, striped awning, glowing windows and a name sign.
+// A shop: colored walls, striped awning, glowing windows and a name sign.
 // Local +x is the shop front, turned to face out toward the sea.
 export default function Building({ project, onSelect }) {
   const [hovered, setHovered] = useState(false)
@@ -45,79 +45,79 @@ export default function Building({ project, onSelect }) {
   const glow = hovered ? 0.45 : 0.12
 
   return (
-    <group
-      position={position}
-      rotation={[0, facing, 0]}
-      onPointerOver={(e) => {
-        e.stopPropagation()
-        setHovered(true)
-        document.body.style.cursor = 'pointer'
-      }}
-      onPointerOut={() => {
-        setHovered(false)
-        document.body.style.cursor = 'auto'
-      }}
-      onClick={(e) => {
-        e.stopPropagation()
-        onSelect(project)
-      }}
-    >
-      {/* Walls */}
-      <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
-        <boxGeometry args={[DEPTH, height, WIDTH]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={glow} />
-      </mesh>
-
-      {/* Flat roof with a trim */}
-      <mesh position={[0, height + 0.06, 0]} castShadow>
-        <boxGeometry args={[DEPTH + 0.15, 0.12, WIDTH + 0.15]} />
-        <meshStandardMaterial color="#5d4037" />
-      </mesh>
-
-      {/* Door and glowing windows */}
-      <mesh position={[front + 0.01, 0.4, 0]}>
-        <boxGeometry args={[0.02, 0.8, 0.45]} />
-        <meshStandardMaterial color="#4e342e" />
-      </mesh>
-      {[-0.65, 0.65].map((z) => (
-        <mesh key={z} position={[front + 0.01, 0.55, z]}>
-          <boxGeometry args={[0.02, 0.5, 0.45]} />
-          <meshStandardMaterial color="#ffe082" emissive="#ffca28" emissiveIntensity={hovered ? 1.2 : 0.6} />
+    <group position={position} rotation={[0, facing, 0]}>
+      <group
+        onPointerOver={(e) => {
+          e.stopPropagation()
+          setHovered(true)
+          document.body.style.cursor = 'pointer'
+        }}
+        onPointerOut={() => {
+          setHovered(false)
+          document.body.style.cursor = 'auto'
+        }}
+        onClick={(e) => {
+          e.stopPropagation()
+          onSelect(project)
+        }}
+      >
+        {/* Walls */}
+        <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
+          <boxGeometry args={[DEPTH, height, WIDTH]} />
+          <meshStandardMaterial color={color} emissive={color} emissiveIntensity={glow} />
         </mesh>
-      ))}
-      {[-0.5, 0, 0.5].map((z) => (
-        <mesh key={z} position={[front + 0.01, height - 0.5, z]}>
-          <boxGeometry args={[0.02, 0.35, 0.3]} />
-          <meshStandardMaterial color="#ffe082" emissive="#ffca28" emissiveIntensity={0.5} />
-        </mesh>
-      ))}
 
-      {/* Striped awning over the door */}
-      <group position={[front + 0.28, 1.15, 0]} rotation={[0, 0, -0.45]}>
-        {Array.from({ length: STRIPES }, (_, i) => (
-          <mesh key={i} position={[0, 0, -WIDTH / 2 + (WIDTH / STRIPES) * (i + 0.5)]} castShadow>
-            <boxGeometry args={[0.6, 0.04, WIDTH / STRIPES]} />
-            <meshStandardMaterial color={i % 2 ? '#ffffff' : color} />
-          </mesh>
-        ))}
-      </group>
-
-      {/* Name sign standing on the roof */}
-      <group position={[front - 0.1, height + 0.5, 0]}>
-        {[-0.8, 0.8].map((z) => (
-          <mesh key={z} position={[0, -0.25, z]}>
-            <boxGeometry args={[0.05, 0.4, 0.05]} />
-            <meshStandardMaterial color="#5d4037" />
-          </mesh>
-        ))}
-        <mesh position={[0, 0.12, 0]} castShadow>
-          <boxGeometry args={[0.06, 0.55, 2.1]} />
+        {/* Flat roof with a trim */}
+        <mesh position={[0, height + 0.06, 0]} castShadow>
+          <boxGeometry args={[DEPTH + 0.15, 0.12, WIDTH + 0.15]} />
           <meshStandardMaterial color="#5d4037" />
         </mesh>
-        <mesh position={[0.035, 0.12, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <planeGeometry args={[2, 0.5]} />
-          <meshStandardMaterial map={sign} emissive="#ffffff" emissiveMap={sign} emissiveIntensity={hovered ? 0.6 : 0.25} />
+
+        {/* Door and glowing windows */}
+        <mesh position={[front + 0.01, 0.4, 0]}>
+          <boxGeometry args={[0.02, 0.8, 0.45]} />
+          <meshStandardMaterial color="#4e342e" />
         </mesh>
+        {[-0.65, 0.65].map((z) => (
+          <mesh key={z} position={[front + 0.01, 0.55, z]}>
+            <boxGeometry args={[0.02, 0.5, 0.45]} />
+            <meshStandardMaterial color="#ffe082" emissive="#ffca28" emissiveIntensity={hovered ? 1.2 : 0.6} />
+          </mesh>
+        ))}
+        {[-0.5, 0, 0.5].map((z) => (
+          <mesh key={z} position={[front + 0.01, height - 0.5, z]}>
+            <boxGeometry args={[0.02, 0.35, 0.3]} />
+            <meshStandardMaterial color="#ffe082" emissive="#ffca28" emissiveIntensity={0.5} />
+          </mesh>
+        ))}
+
+        {/* Striped awning over the door */}
+        <group position={[front + 0.28, 1.15, 0]} rotation={[0, 0, -0.45]}>
+          {Array.from({ length: STRIPES }, (_, i) => (
+            <mesh key={i} position={[0, 0, -WIDTH / 2 + (WIDTH / STRIPES) * (i + 0.5)]} castShadow>
+              <boxGeometry args={[0.6, 0.04, WIDTH / STRIPES]} />
+              <meshStandardMaterial color={i % 2 ? '#ffffff' : color} />
+            </mesh>
+          ))}
+        </group>
+
+        {/* Name sign standing on the roof */}
+        <group position={[front - 0.1, height + 0.5, 0]}>
+          {[-0.8, 0.8].map((z) => (
+            <mesh key={z} position={[0, -0.25, z]}>
+              <boxGeometry args={[0.05, 0.4, 0.05]} />
+              <meshStandardMaterial color="#5d4037" />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.12, 0]} castShadow>
+            <boxGeometry args={[0.06, 0.55, 2.1]} />
+            <meshStandardMaterial color="#5d4037" />
+          </mesh>
+          <mesh position={[0.035, 0.12, 0]} rotation={[0, Math.PI / 2, 0]}>
+            <planeGeometry args={[2, 0.5]} />
+            <meshStandardMaterial map={sign} emissive="#ffffff" emissiveMap={sign} emissiveIntensity={hovered ? 0.6 : 0.25} />
+          </mesh>
+        </group>
       </group>
     </group>
   )

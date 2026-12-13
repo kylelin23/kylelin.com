@@ -7,16 +7,35 @@ const HOME_TARGET = new THREE.Vector3(0, 3, 0)
 const HOME_DISTANCE = Math.hypot(26, 26)
 const HOME_HEIGHT = 17
 
+const FOCUS_DISTANCE = 7
+const FOCUS_HEIGHT = 3.5
+const PANEL_WIDTH = 440 // keep in sync with .panel in App.css
+const PANEL_FULL_WIDTH_BELOW = 640 // on narrow screens the panel covers everything
+
+// How far (in 3D units) to slide the view so the target lands in the middle
+// of the area left of the panel
+function panelShift(camera, distance) {
+  const screen = window.innerWidth
+  if (screen < PANEL_FULL_WIDTH_BELOW) return 0
+  const visibleWidth = 2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect
+  return (PANEL_WIDTH / 2 / screen) * visibleWidth
+}
+
 const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
 // Where the camera should end up for a goal
 function destination(goal, camera) {
   if (goal.kind === 'focus') {
     const [x, y, z] = goal.building.position
-    const target = new THREE.Vector3(x, y + goal.building.height / 2, z)
-    // Look at the building from outside the city, a little above it
+    // Look at the shop from outside the city, a little above it
     const out = new THREE.Vector3(x, 0, z).normalize()
-    const position = target.clone().addScaledVector(out, 7).add(new THREE.Vector3(0, 3.5, 0))
+    const target = new THREE.Vector3(x, y + goal.building.height / 2, z)
+    const position = target.clone().addScaledVector(out, FOCUS_DISTANCE).add(new THREE.Vector3(0, FOCUS_HEIGHT, 0))
+    // Slide the view right so the shop sits in the open space left of the info panel
+    const shift = panelShift(camera, position.distanceTo(target))
+    const right = out.clone().negate().cross(new THREE.Vector3(0, 1, 0))
+    target.addScaledVector(right, shift)
+    position.addScaledVector(right, shift)
     return { position, target }
   }
   // Back to the overview, keeping the current viewing direction

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import City from './components/City.jsx'
@@ -28,6 +28,19 @@ function App() {
     setSelected(null)
     setFlying(true)
   }
+
+  // Esc closes the panel
+  useEffect(() => {
+    if (!selected) return
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setSelected(null)
+        setFlying(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selected])
 
   const goal = useMemo(
     () => (selected ? { kind: 'focus', building: selected } : { kind: 'home' }),

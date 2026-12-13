@@ -1,4 +1,4 @@
-// The card that opens after flying to a shop. Shows different content per shop.
+// Side panel with the shop's info. Different content per shop.
 
 function ExternalLink({ href, children }) {
   const external = !href.startsWith('mailto:')
@@ -91,12 +91,16 @@ function Content({ shop }) {
 
 export default function InfoCard({ shop, onClose }) {
   return (
-    <div className="card">
-      <button className="close" onClick={onClose} aria-label="Close">
-        ×
-      </button>
-      <h2>{shop.name}</h2>
-      <Content shop={shop} />
-    </div>
+    <aside className="panel" style={{ '--accent': shop.color }}>
+      <header className="panel-header">
+        <h2>{shop.name}</h2>
+        <button className="close" onClick={onClose} aria-label="Close">
+          ×
+        </button>
+      </header>
+      <div className="panel-body">
+        <Content shop={shop} />
+      </div>
+    </aside>
   )
 }
