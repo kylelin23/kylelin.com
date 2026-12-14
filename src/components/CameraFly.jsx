@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { clampInsideRoom } from './House.jsx'
+import { overviewScale } from './viewport.js'
 
 const DURATION = 1.4 // seconds
 const HOME_TARGET = new THREE.Vector3(0, 3, 0)
@@ -47,10 +48,11 @@ function destination(goal, camera) {
   }
   // Back to the overview, keeping the current viewing direction
   const angle = Math.atan2(camera.position.z, camera.position.x)
+  const scale = overviewScale(camera.aspect)
   const position = new THREE.Vector3(
-    HOME_DISTANCE * Math.cos(angle),
-    HOME_TARGET.y + HOME_HEIGHT,
-    HOME_DISTANCE * Math.sin(angle),
+    HOME_DISTANCE * scale * Math.cos(angle),
+    HOME_TARGET.y + HOME_HEIGHT * scale,
+    HOME_DISTANCE * scale * Math.sin(angle),
   )
   return { position, target: HOME_TARGET.clone() }
 }
@@ -60,6 +62,8 @@ function destination(goal, camera) {
 // move is eased in (higher is snappier)
 const ROOM_SCROLL_SPEED = 0.003
 const ROOM_SCROLL_EASE = 14
+// Pinching on a touch screen: how far one pixel of finger spread moves you
+const ROOM_PINCH_SPEED = 0.006
 
 export default function CameraFly({ goal, onArrive }) {
   const gl = useThree((s) => s.gl)
@@ -113,9 +117,32 @@ export default function CameraFly({ goal, onArrive }) {
       const amount = THREE.MathUtils.clamp(-e.deltaY, -200, 200) * ROOM_SCROLL_SPEED
       pendingMove.current.addScaledVector(raycaster.ray.direction, amount)
     }
+    // On touch screens, pinching apart walks forward (toward the middle of the
+    // view) and pinching together walks back
+    let pinch = null
+    const spread = (touches) => Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY)
+    const onTouchStart = (e) => {
+      if (e.touches.length === 2) pinch = spread(e.touches)
+    }
+    const onTouchMove = (e) => {
+      if (flight.current || pinch === null || e.touches.length !== 2) return
+      const now = spread(e.touches)
+      const forward = controls.target.clone().sub(camera.position).normalize()
+      pendingMove.current.addScaledVector(forward, (now - pinch) * ROOM_PINCH_SPEED)
+      pinch = now
+    }
+    const onTouchEnd = (e) => {
+      if (e.touches.length < 2) pinch = null
+    }
     canvas.addEventListener('wheel', onWheel, { passive: false })
+    canvas.addEventListener('touchstart', onTouchStart, { passive: true })
+    canvas.addEventListener('touchmove', onTouchMove, { passive: true })
+    canvas.addEventListener('touchend', onTouchEnd, { passive: true })
     return () => {
       canvas.removeEventListener('wheel', onWheel)
+      canvas.removeEventListener('touchstart', onTouchStart)
+      canvas.removeEventListener('touchmove', onTouchMove)
+      canvas.removeEventListener('touchend', onTouchEnd)
       pendingMove.current.set(0, 0, 0)
     }
   }, [room, controls, camera, gl])

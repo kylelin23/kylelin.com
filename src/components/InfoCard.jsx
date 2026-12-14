@@ -359,7 +359,7 @@ export default function InfoCard({ shop, onClose }) {
           {/* Only the climbs panel can fill the tab */}
           {shop.id === 'climbs' && (
           <button
-            className="close"
+            className="close panel-fullscreen"
             onClick={() => setFull(!full)}
             aria-label={full ? 'Exit full screen' : 'Full screen'}
             title={full ? 'Exit full screen' : 'Full screen'}
