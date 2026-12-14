@@ -7,7 +7,10 @@ import BoatRing from './canal/Boats.jsx'
 import Houses from './canal/Houses.jsx'
 import Shipyard from './canal/Shipyard.jsx'
 import { CANAL_ANGLES, CANAL_WIDTH, PROJECT_SPOTS, RINGS, TIERS, polar } from './canal/layout.js'
+import { Clouds, Foam, Footbridges, Lighthouse, Seagulls, SkyDome, StreetLamps, Trees, WaterMaterial } from './canal/Scenery.jsx'
+import { paving, stoneWall } from './canal/textures.js'
 import { shops } from '../data/shops.js'
+import { useMemo } from 'react'
 
 const WATER = '#3fa9f5'
 // The gate stands in the sea at the mouth of the front canal, facing the default view
@@ -15,17 +18,32 @@ const GATE_RADIUS = 12.9
 const GATE_ANGLE = CANAL_ANGLES[0]
 const FALL = '#8fd3ff'
 
+// One round tier: a sandstone block wall with a paved plaza on top
 function Tier({ radius, top }) {
   const bottom = -0.5
+  const height = top - bottom
+  const [stone, stones] = useMemo(() => {
+    // Blocks about 0.7 wide and 0.25 tall, whatever the tier's size
+    const wall = stoneWall().clone()
+    wall.repeat.set(Math.round((Math.PI * 2 * radius) / 2.8), height / 2)
+    const plaza = paving().clone()
+    plaza.repeat.set(radius / 1.4, radius / 1.4)
+    return [wall, plaza]
+  }, [radius, height])
   return (
     <group>
       <mesh position={[0, (top + bottom) / 2, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[radius, radius, top - bottom, 64]} />
-        <meshStandardMaterial color="#cdb892" />
+        <cylinderGeometry args={[radius, radius, height, 96, 1, true]} />
+        <meshStandardMaterial map={stone} roughness={0.9} />
+      </mesh>
+      {/* Coping stones along the top edge */}
+      <mesh position={[0, top - 0.02, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <torusGeometry args={[radius, 0.06, 6, 96]} />
+        <meshStandardMaterial color="#e3d3ad" roughness={0.85} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, top + 0.005, 0]} receiveShadow>
-        <circleGeometry args={[radius, 64]} />
-        <meshStandardMaterial color="#e8dcc0" />
+        <circleGeometry args={[radius, 96]} />
+        <meshStandardMaterial map={stones} roughness={0.95} />
       </mesh>
     </group>
   )
@@ -40,13 +58,25 @@ function StraightCanal({ angle }) {
         const below = i === 0 ? 0 : TIERS[i - 1].top
         return (
           <group key={i}>
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[(inner + radius) / 2, top + 0.03, 0]}>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[(inner + radius) / 2, top + 0.03, 0]} receiveShadow>
               <planeGeometry args={[radius - inner, CANAL_WIDTH]} />
-              <meshStandardMaterial color={WATER} />
+              <WaterMaterial color={WATER} repeat={[(radius - inner) / 2, 0.3]} />
             </mesh>
+            {/* Stone edging along both banks */}
+            {[-1, 1].map((side) => (
+              <mesh key={side} position={[(inner + radius) / 2, top + 0.03, side * (CANAL_WIDTH / 2 + 0.03)]} castShadow>
+                <boxGeometry args={[radius - inner, 0.06, 0.06]} />
+                <meshStandardMaterial color="#e3d3ad" />
+              </mesh>
+            ))}
             <mesh position={[radius + 0.03, (top + below) / 2, 0]} rotation={[0, Math.PI / 2, 0]}>
               <planeGeometry args={[CANAL_WIDTH, top - below]} />
-              <meshStandardMaterial color={FALL} transparent opacity={0.85} side={2} />
+              <WaterMaterial color={FALL} repeat={[0.3, (top - below) / 1.5]} speed={-4} opacity={0.85} />
+            </mesh>
+            {/* Splash where the fall meets the water below */}
+            <mesh position={[radius + 0.25, below + 0.06, 0]} scale={[1, 0.4, 1]}>
+              <sphereGeometry args={[0.32, 12, 8]} />
+              <meshStandardMaterial color="#ffffff" transparent opacity={0.6} roughness={0.3} />
             </mesh>
           </group>
         )
@@ -78,10 +108,13 @@ export default function City({ onSelect, onOpenPanel }) {
   return (
     <group>
       {/* Sea */}
+      <SkyDome />
+      {/* Open sea: a finely divided plane so it can roll with waves */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[80, 64]} />
-        <meshStandardMaterial color="#2e86c1" />
+        <planeGeometry args={[170, 170, 170, 170]} />
+        <WaterMaterial color="#2f8fcc" repeat={[42, 42]} waves />
       </mesh>
+      <Foam />
 
       {TIERS.map((tier, i) => (
         <Tier key={i} {...tier} />
@@ -91,7 +124,7 @@ export default function City({ onSelect, onOpenPanel }) {
       {RINGS.map(({ inner, outer, y }, i) => (
         <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[0, y + 0.02, 0]}>
           <ringGeometry args={[inner, outer, 96]} />
-          <meshStandardMaterial color={WATER} />
+          <WaterMaterial color={WATER} repeat={[(outer * 2) / 2, (outer * 2) / 2]} />
         </mesh>
       ))}
 
@@ -112,6 +145,13 @@ export default function City({ onSelect, onOpenPanel }) {
       {[0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2].map((a) => (
         <Tree key={a} position={polar(2.2, a, TIERS[2].top)} />
       ))}
+
+      <StreetLamps />
+      <Trees />
+      <Footbridges />
+      <Lighthouse />
+      <Clouds />
+      <Seagulls />
 
       <Shipyard angle={0} />
       <Shipyard angle={Math.PI} />

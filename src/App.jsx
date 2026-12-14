@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { OrbitControls } from '@react-three/drei'
+import { Environment, Lightformer, OrbitControls } from '@react-three/drei'
 import City from './components/City.jsx'
 import IntroZoom from './components/IntroZoom.jsx'
 import CameraFly from './components/CameraFly.jsx'
@@ -67,19 +67,30 @@ function App() {
 
   return (
     <>
-      <Canvas shadows camera={{ position: [26, 20, 26], fov: 45 }} onPointerMissed={close}>
+      <Canvas shadows dpr={[1, 2]} camera={{ position: [26, 20, 26], fov: 45 }} onPointerMissed={close}>
         <color attach="background" args={['#9fd3f5']} />
         <fog attach="fog" args={['#9fd3f5', 25, 75]} />
-        <ambientLight intensity={0.6} />
+        {/* Reflections and soft fill light from a sky made of light panels, built here (nothing to download) */}
+        <Environment resolution={128} environmentIntensity={0.55}>
+          <color attach="background" args={['#9fd3f5']} />
+          <Lightformer form="rect" intensity={1.4} color="#d6ecff" position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[20, 20, 1]} />
+          <Lightformer form="rect" intensity={0.8} color="#ffe6c2" position={[8, 2, 4]} rotation-y={Math.atan2(-8, -4)} scale={[10, 4, 1]} />
+          <Lightformer form="rect" intensity={0.5} color="#bfe0ff" position={[-8, 2, -4]} rotation-y={Math.atan2(8, 4)} scale={[10, 4, 1]} />
+        </Environment>
+        <hemisphereLight args={['#d8eeff', '#d9c39a', 0.45]} />
+        <ambientLight intensity={0.2} />
         <directionalLight
           position={[14, 20, 8]}
-          intensity={1.4}
+          intensity={1.7}
+          color="#fff1dc"
           castShadow
           shadow-mapSize={[2048, 2048]}
-          shadow-camera-left={-20}
-          shadow-camera-right={20}
-          shadow-camera-top={20}
-          shadow-camera-bottom={-20}
+          shadow-bias={-0.0004}
+          shadow-normalBias={0.02}
+          shadow-camera-left={-19}
+          shadow-camera-right={19}
+          shadow-camera-top={19}
+          shadow-camera-bottom={-19}
         />
         <City onSelect={select} onOpenPanel={(id) => atHome && !flying && setHomePanel(id)} />
         {!introDone && <IntroZoom playing={started} onDone={() => setIntroDone(true)} />}
