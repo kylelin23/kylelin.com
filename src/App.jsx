@@ -51,7 +51,7 @@ function App() {
     <>
       <Canvas shadows camera={{ position: [26, 20, 26], fov: 45 }} onPointerMissed={close}>
         <color attach="background" args={['#9fd3f5']} />
-        <fog attach="fog" args={['#9fd3f5', 45, 100]} />
+        <fog attach="fog" args={['#9fd3f5', 25, 75]} />
         <ambientLight intensity={0.6} />
         <directionalLight
           position={[14, 20, 8]}
@@ -68,7 +68,9 @@ function App() {
         {introDone && <CameraFly goal={goal} onArrive={() => setFlying(false)} />}
         <OrbitControls
           makeDefault
-          enabled={introDone && !flying}
+          // Usable as soon as the intro starts; grabbing the view ends the intro early
+          enabled={started && !flying}
+          onStart={() => setIntroDone(true)}
           enablePan={false}
           target={HOME_TARGET}
           minDistance={selected || flying ? 3 : 14}
@@ -94,6 +96,18 @@ function App() {
             if (e.target === e.currentTarget && started) setStartScreen(false)
           }}
         >
+          <div className="fog" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+            <span />
+            <span />
+            <span />
+            <span />
+            <span />
+            <span className="fog-front" />
+            <span className="fog-front" />
+          </div>
           <button className="start-name" onClick={() => setStarted(true)}>
             Kyle Lin
           </button>

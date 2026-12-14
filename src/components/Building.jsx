@@ -6,7 +6,7 @@ const DEPTH = 1.4 // front to back
 const STRIPES = 6
 
 // Draws the project name onto a texture for the shop sign
-function useSignTexture(text, color) {
+export function useSignTexture(text, color) {
   return useMemo(() => {
     const canvas = document.createElement('canvas')
     canvas.width = 512

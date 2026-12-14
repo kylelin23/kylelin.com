@@ -53,9 +53,15 @@ export default function CameraFly({ goal, onArrive }) {
   const camera = useThree((s) => s.camera)
   const controls = useThree((s) => s.controls)
   const flight = useRef(null)
+  const mounted = useRef(false)
 
   useEffect(() => {
     if (!controls) return
+    // Don't move on mount: the camera stays wherever the intro (or the visitor) left it
+    if (!mounted.current) {
+      mounted.current = true
+      return
+    }
     const to = destination(goal, camera)
     flight.current = {
       elapsed: 0,

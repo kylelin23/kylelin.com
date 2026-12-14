@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 
 // Camera fly-in that plays once, after the start button is clicked:
 // starts far out over the sea, sweeps around, and settles on the city.
-const DURATION = 3.2 // seconds
+const DURATION = 2.2 // seconds
 const TARGET = [0, 3, 0]
 
 // Where the camera starts and ends, as distance / angle / height around the target

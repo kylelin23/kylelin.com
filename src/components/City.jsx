@@ -1,4 +1,5 @@
 import Building from './Building.jsx'
+import Gate from './Gate.jsx'
 import Tree from './landmarks/Tree.jsx'
 import Fountain from './canal/Fountain.jsx'
 import BoatRing from './canal/Boats.jsx'
@@ -8,6 +9,9 @@ import { CANAL_ANGLES, CANAL_WIDTH, PROJECT_SPOTS, RINGS, TIERS, polar } from '.
 import { shops } from '../data/shops.js'
 
 const WATER = '#3fa9f5'
+// The gate stands in the sea at the mouth of the front canal, facing the default view
+const GATE_RADIUS = 12.9
+const GATE_ANGLE = CANAL_ANGLES[0]
 const FALL = '#8fd3ff'
 
 function Tier({ radius, top }) {
@@ -56,7 +60,7 @@ export default function City({ onSelect }) {
     return {
       ...shop,
       height: shop.height ?? 2.2,
-      position: polar(radius, angle, TIERS[tier].top),
+      position: shop.kind === 'gate' ? polar(GATE_RADIUS, GATE_ANGLE, 0) : polar(radius, angle, TIERS[tier].top),
     }
   })
 
@@ -102,7 +106,11 @@ export default function City({ onSelect }) {
       <Shipyard angle={Math.PI} />
 
       {placed.map((shop) => (
-        <Building key={shop.id} project={shop} onSelect={onSelect} />
+        shop.kind === 'gate' ? (
+          <Gate key={shop.id} project={shop} onSelect={onSelect} />
+        ) : (
+          <Building key={shop.id} project={shop} onSelect={onSelect} />
+        )
       ))}
     </group>
   )
