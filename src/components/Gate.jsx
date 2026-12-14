@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useSignTexture } from './Building.jsx'
 
 const SPAN = 1.4 // half the distance between the pillars: wide enough for boats
 const PILLAR = 0.45
@@ -7,18 +6,19 @@ const PILLAR_HEIGHT = 2.6
 const STONE = '#efe4c8'
 const TRIM = '#cdb892'
 const TOP = PILLAR_HEIGHT + SPAN + 0.25 // the flat top resting on the arch
+// Built smaller than life so the Home house on the hill behind shows over it
+const GATE_SCALE = 0.55
 
 // The city's sea gate: two stone pillars standing in the water at the mouth of a
-// canal, with an arch and a name sign. Local +x faces out toward the sea.
+// canal, with an arch. Clicking it goes to Home. Local +x faces out toward the sea.
 export default function Gate({ project, onSelect }) {
   const [hovered, setHovered] = useState(false)
-  const { position, color, name } = project
+  const { position, color } = project
   const facing = -Math.atan2(position[2], position[0])
-  const sign = useSignTexture(name, color)
   const glow = hovered ? 0.25 : 0
 
   return (
-    <group position={position} rotation={[0, facing, 0]}>
+    <group position={position} rotation={[0, facing, 0]} scale={GATE_SCALE}>
       <group
         onPointerOver={(e) => {
           e.stopPropagation()
@@ -72,24 +72,11 @@ export default function Gate({ project, onSelect }) {
           <meshStandardMaterial color={STONE} emissive={color} emissiveIntensity={glow} />
         </mesh>
 
-        {/* Flat top over the arch, holding the sign */}
+        {/* Flat top over the arch */}
         <mesh position={[0, TOP, 0]} castShadow>
           <boxGeometry args={[PILLAR + 0.1, 0.16, SPAN * 2 + PILLAR + 0.2]} />
           <meshStandardMaterial color={TRIM} />
         </mesh>
-        <group position={[0, TOP + 0.4, 0]}>
-          <mesh castShadow>
-            <boxGeometry args={[0.08, 0.6, 2.2]} />
-            <meshStandardMaterial color="#5d4037" />
-          </mesh>
-          {/* Sign faces both ways: out to sea and into the city */}
-          {[1, -1].map((side) => (
-            <mesh key={side} position={[side * 0.045, 0, 0]} rotation={[0, (side * Math.PI) / 2, 0]}>
-              <planeGeometry args={[2.1, 0.52]} />
-              <meshStandardMaterial map={sign} emissive="#ffffff" emissiveMap={sign} emissiveIntensity={hovered ? 0.6 : 0.25} />
-            </mesh>
-          ))}
-        </group>
       </group>
     </group>
   )

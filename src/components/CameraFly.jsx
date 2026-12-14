@@ -8,6 +8,8 @@ const DURATION = 1.4 // seconds
 const HOME_TARGET = new THREE.Vector3(0, 3, 0)
 const HOME_DISTANCE = Math.hypot(26, 26)
 const HOME_HEIGHT = 17
+// Going back to the overview always ends facing the Home gate, the same view the intro ends on
+const HOME_ANGLE = Math.PI / 4
 
 const FOCUS_DISTANCE = 7
 const FOCUS_HEIGHT = 3.5
@@ -46,16 +48,24 @@ function destination(goal, camera) {
     position.addScaledVector(right, shift)
     return { position, target }
   }
-  // Back to the overview, keeping the current viewing direction
-  const angle = Math.atan2(camera.position.z, camera.position.x)
+  // Back to the overview, with the Home gate in the middle of the view
+  const angle = HOME_ANGLE
   const scale = overviewScale(camera.aspect)
   const position = new THREE.Vector3(
     HOME_DISTANCE * scale * Math.cos(angle),
     HOME_TARGET.y + HOME_HEIGHT * scale,
     HOME_DISTANCE * scale * Math.sin(angle),
   )
-  return { position, target: HOME_TARGET.clone() }
+  // Swing around the city to get there, rather than cutting straight through it
+  return { position, target: HOME_TARGET.clone(), swing: true }
 }
+
+// Angle, distance from the centre line and height of a point, for swinging around the city
+const aroundCity = (point) => ({
+  angle: Math.atan2(point.z, point.x),
+  radius: Math.hypot(point.x, point.z),
+  y: point.y,
+})
 
 // Smoothly moves the camera (and what it looks at) whenever `goal` changes
 // Scrolling inside a room: how far one notch moves you, and how quickly the
@@ -84,8 +94,14 @@ export default function CameraFly({ goal, onArrive }) {
     const to = destination(goal, camera)
     const via = to.via ?? exitVia.current
     exitVia.current = to.via ?? null
+    const from = aroundCity(camera.position)
+    const end = aroundCity(to.position)
+    // Shortest way around, so it never spins more than half a turn
+    let turn = end.angle - from.angle
+    turn = Math.atan2(Math.sin(turn), Math.cos(turn))
     flight.current = {
       via,
+      swing: to.swing && !via ? { from, end, turn } : null,
       orbitReach: to.orbitReach,
       elapsed: 0,
       fromPosition: camera.position.clone(),
@@ -180,6 +196,12 @@ export default function CameraFly({ goal, onArrive }) {
       const b = 2 * (1 - e) * e
       const c = e * e
       camera.position.set(0, 0, 0).addScaledVector(f.fromPosition, a).addScaledVector(f.via, b).addScaledVector(f.toPosition, c)
+    } else if (f.swing) {
+      // Arc around the city's centre line while easing in distance and height
+      const { from, end, turn } = f.swing
+      const angle = from.angle + turn * e
+      const radius = THREE.MathUtils.lerp(from.radius, end.radius, e)
+      camera.position.set(Math.cos(angle) * radius, THREE.MathUtils.lerp(from.y, end.y, e), Math.sin(angle) * radius)
     } else {
       camera.position.lerpVectors(f.fromPosition, f.toPosition, e)
     }

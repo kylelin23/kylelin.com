@@ -45,8 +45,16 @@ function App() {
     setFlying(true)
   }
 
+  // Out of the house and back to the city (the button, or clicking the front door)
+  const leaveHome = () => {
+    if (!atHome || flying) return
+    setHomePanel(null)
+    setSelected(null)
+    setFlying(true)
+  }
+
   // Esc and clicking empty space. Inside the house they only hide the open panel:
-  // the "Back to the city" button is the only way out of the house.
+  // the way out is the "Back to the city" button or the front door.
   const close = () => {
     if (homePanel) {
       setHomePanel(null)
@@ -74,10 +82,22 @@ function App() {
   // orbiting), and CameraFly handles scrolling forward and back and keeps you inside the room
   const limitDesk = atHome && !flying
 
+  // Counts trips back to the overview, so asking again flies there even when
+  // nothing is selected (say the view has drifted with auto-rotate)
+  const [homeTrips, setHomeTrips] = useState(0)
   const goal = useMemo(
-    () => (selected ? { kind: 'focus', building: selected } : { kind: 'home' }),
-    [selected],
+    () => (selected ? { kind: 'focus', building: selected } : { kind: 'home', trip: homeTrips }),
+    [selected, homeTrips],
   )
+
+  // Clicking the name: back to the overview with Home centered, from anywhere
+  const goHome = () => {
+    if (flying) return
+    setHomePanel(null)
+    setSelected(null)
+    setHomeTrips((n) => n + 1)
+    setFlying(true)
+  }
 
   return (
     <>
@@ -113,7 +133,7 @@ function App() {
           shadow-camera-top={19}
           shadow-camera-bottom={-19}
         />
-        <City onSelect={select} onOpenPanel={(id) => atHome && !flying && setHomePanel(id)} />
+        <City onSelect={select} onOpenPanel={(id) => atHome && !flying && setHomePanel(id)} onLeaveHome={leaveHome} />
         {!introDone && <IntroZoom playing={started} onDone={() => setIntroDone(true)} />}
         {introDone && <CameraFly goal={goal} onArrive={() => setFlying(false)} />}
         <OrbitControls
@@ -137,7 +157,11 @@ function App() {
 
       {introDone && (
         <header className="title">
-          <h1>Kyle Lin</h1>
+          <h1>
+            <button className="title-home" onClick={goHome} title="Back to the city">
+              Kyle Lin
+            </button>
+          </h1>
           <p>Click a shop to explore</p>
         </header>
       )}
@@ -184,11 +208,7 @@ function App() {
           </div>
           <button
             className="back-to-city"
-            onClick={() => {
-              setHomePanel(null)
-              setSelected(null)
-              setFlying(true)
-            }}
+            onClick={leaveHome}
           >
             ← Back to the city
           </button>

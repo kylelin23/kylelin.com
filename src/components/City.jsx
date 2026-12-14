@@ -49,11 +49,36 @@ function Tier({ radius, top }) {
   )
 }
 
-// One straight canal running down the hill, with a waterfall off each tier edge
-function StraightCanal({ angle }) {
+// One straight canal running down the hill, with a waterfall off each tier edge.
+// `fromSpring` starts it on the second tier instead, welling out of a stone spout at
+// the foot of the top tier's wall (the front canal: Home stands above it).
+function StraightCanal({ angle, fromSpring = false }) {
+  const spring = TIERS[TIERS.length - 1].radius
   return (
     <group rotation={[0, -angle, 0]}>
+      {fromSpring && (
+        <group position={[spring, TIERS[TIERS.length - 2].top, 0]}>
+          {/* Arched stone spout in the wall, with water pouring into a little pool */}
+          <mesh position={[0.06, 0.32, 0]} castShadow>
+            <boxGeometry args={[0.16, 0.5, CANAL_WIDTH + 0.22]} />
+            <meshStandardMaterial color="#cdb892" />
+          </mesh>
+          <mesh position={[0.15, 0.42, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+            <cylinderGeometry args={[0.07, 0.07, 0.2, 12]} />
+            <meshStandardMaterial color="#a89470" />
+          </mesh>
+          <mesh position={[0.26, 0.22, 0]} rotation={[0, Math.PI / 2, 0]}>
+            <planeGeometry args={[0.12, 0.38]} />
+            <WaterMaterial color={FALL} repeat={[0.1, 0.3]} speed={-4} opacity={0.85} />
+          </mesh>
+          <mesh position={[0.28, 0.05, 0]} scale={[1, 0.4, 1]}>
+            <sphereGeometry args={[0.16, 12, 8]} />
+            <meshStandardMaterial color="#ffffff" transparent opacity={0.6} roughness={0.3} />
+          </mesh>
+        </group>
+      )}
       {TIERS.map(({ radius, top }, i) => {
+        if (fromSpring && i === TIERS.length - 1) return null
         const inner = i === TIERS.length - 1 ? 1.6 : TIERS[i + 1].radius
         const below = i === 0 ? 0 : TIERS[i - 1].top
         return (
@@ -85,7 +110,7 @@ function StraightCanal({ angle }) {
   )
 }
 
-export default function City({ onSelect, onOpenPanel }) {
+export default function City({ onSelect, onOpenPanel, onLeaveHome }) {
   const placed = shops.slice(0, PROJECT_SPOTS.length).map((shop, i) => {
     const [tier, angle, radius] = PROJECT_SPOTS[i]
     return {
@@ -95,7 +120,7 @@ export default function City({ onSelect, onOpenPanel }) {
     }
   })
 
-  // Home is a gate out at sea plus a house on its spot just inside the city.
+  // Home is a gate out at sea plus a house on the top tier, in front of the fountain.
   // Clicking either one flies the camera in to the desk inside the house.
   const homeIndex = placed.findIndex((shop) => shop.kind === 'gate')
   let housePosition = null
@@ -128,8 +153,8 @@ export default function City({ onSelect, onOpenPanel }) {
         </mesh>
       ))}
 
-      {CANAL_ANGLES.map((angle) => (
-        <StraightCanal key={angle} angle={angle} />
+      {CANAL_ANGLES.map((angle, i) => (
+        <StraightCanal key={angle} angle={angle} fromSpring={i === 0} />
       ))}
 
       <Fountain position={[0, TIERS[2].top, 0]} />
@@ -156,7 +181,7 @@ export default function City({ onSelect, onOpenPanel }) {
       <Shipyard angle={0} />
       <Shipyard angle={Math.PI} />
 
-      {housePosition && <House project={placed[homeIndex]} position={housePosition} onSelect={onSelect} onOpenPanel={onOpenPanel} />}
+      {housePosition && <House project={placed[homeIndex]} position={housePosition} onSelect={onSelect} onOpenPanel={onOpenPanel} onLeave={onLeaveHome} />}
 
       {placed.map((shop) => (
         shop.kind === 'gate' ? (

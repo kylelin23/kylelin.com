@@ -23,7 +23,7 @@ export const PROJECT_SPOTS = [
   [1, Math.PI / 2, 6.7],
   [1, Math.PI, 6.7],
   [1, (3 * Math.PI) / 2, 6.7],
-  [0, 0.35, 10.5],
+  [2, CANAL_ANGLES[0], 3.07], // Home: on the top tier in front of the fountain, facing the sea gate
   [0, Math.PI / 2 + 0.35, 10.5],
   [0, Math.PI + 0.35, 10.5],
   [0, (3 * Math.PI) / 2 + 0.35, 10.5],
