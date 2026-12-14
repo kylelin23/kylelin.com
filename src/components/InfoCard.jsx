@@ -24,15 +24,24 @@ function Content({ shop }) {
     case 'about':
       return (
         <>
+          {shop.photo && <img className="headshot" src={shop.photo} alt="Kyle Lin" />}
           <p>{shop.description}</p>
           <h3>Education</h3>
-          <p>
-            {shop.education.school} · {shop.education.degree}
-            <br />
-            <span className="meta">{shop.education.dates}</span>
-          </p>
+          <div className="school">
+            {shop.education.logo && <img src={shop.education.logo} alt="" />}
+            <p>
+              {shop.education.school} · {shop.education.degree}
+              <br />
+              <span className="meta">{shop.education.dates}</span>
+            </p>
+          </div>
           <h3>Certifications</h3>
-          <p>{shop.certifications.join(', ')}</p>
+          {shop.certifications.map(({ name, logo }) => (
+            <div className="school" key={name}>
+              {logo && <img src={logo} alt="" />}
+              <p>{name}</p>
+            </div>
+          ))}
           {shop.skills.map(({ group, items }) => (
             <div className="skill-group" key={group}>
               <h3>{group}</h3>
@@ -44,6 +53,7 @@ function Content({ shop }) {
     case 'projects':
       return shop.items.map((item) => (
         <div className="entry" key={item.title}>
+          {item.image && <img className="entry-banner" src={item.image} alt={`${item.title} screenshot`} />}
           <h3>{item.title}</h3>
           <p className="meta">{item.kind}</p>
           <p>{item.description}</p>
@@ -60,10 +70,16 @@ function Content({ shop }) {
     case 'experience':
       return shop.items.map((item) => (
         <div className="entry" key={item.org}>
-          <h3>{item.role}</h3>
-          <p className="meta">
-            {item.org} · {item.dates}
-          </p>
+          {item.logo && item.logoWide && <img className="entry-banner" src={item.logo} alt="" />}
+          <div className="entry-head">
+            {item.logo && !item.logoWide && <img src={item.logo} alt="" />}
+            <div>
+              <h3>{item.role}</h3>
+              <p className="meta">
+                {item.org} · {item.dates}
+              </p>
+            </div>
+          </div>
           <p>{item.description}</p>
           <Tags items={item.tech} />
           {item.link && (
@@ -75,17 +91,23 @@ function Content({ shop }) {
       ))
     case 'contact':
       return (
-        <ul className="contact">
-          {shop.links.map((link) => (
-            <li key={link.label}>
-              <span>{link.label}</span>
-              {link.href ? <ExternalLink href={link.href}>{link.text}</ExternalLink> : link.text}
-            </li>
-          ))}
-        </ul>
+        <>
+          {shop.photo && <img className="headshot" src={shop.photo} alt="Kyle Lin" />}
+          <ul className="contact">
+            {shop.links.map((link) => (
+              <li key={link.label}>
+                <span>
+                  {link.icon && <img src={link.icon} alt="" />}
+                  {link.label}
+                </span>
+                {link.href ? <ExternalLink href={link.href}>{link.text}</ExternalLink> : link.text}
+              </li>
+            ))}
+          </ul>
+        </>
       )
     default:
-      return null
+      return <p className="meta">Nothing here yet. Check back soon.</p>
   }
 }
 
