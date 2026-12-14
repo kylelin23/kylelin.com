@@ -383,3 +383,350 @@
   border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 10px;
 }
+
+/* Shown at the desk inside the house, in place of an info panel */
+.back-to-city {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 20px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #1f2933;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(16, 42, 67, 0.18);
+  animation: fade-in 0.4s ease-out;
+  transition: background 0.2s;
+}
+
+.back-to-city:hover {
+  background: white;
+}
+
+/* Climbing grade beside a climb's name, e.g. V5 */
+.grade {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 22%, white);
+  font-size: 0.8rem;
+  vertical-align: middle;
+}
+
+/* One photo or video within a climbing day */
+.climb {
+  margin: 12px 0 0;
+}
+.climb figcaption {
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-top: -4px;
+}
+
+/* The climbs panel is wider, so its photos and videos can be bigger */
+.panel.panel-wide {
+  width: min(600px, 100%);
+}
+.climb .entry-banner {
+  max-width: 100%;
+  max-height: 560px;
+}
+
+/* Full screen button over each climb photo or video */
+.climb-media {
+  position: relative;
+}
+.climb-media img {
+  cursor: zoom-in;
+}
+.expand {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  cursor: pointer;
+  opacity: 0.85;
+  transition: opacity 0.15s, transform 0.15s;
+}
+.expand:hover {
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+/* A climb filling the whole tab, edge to edge */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #000;
+  animation: lightbox-in 0.2s ease-out;
+}
+@keyframes lightbox-in {
+  from {
+    opacity: 0;
+  }
+}
+.lightbox-media {
+  position: absolute;
+  inset: 0;
+}
+.lightbox-media img,
+.lightbox-media video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.lightbox-caption {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: #fff;
+  font-size: 0.95rem;
+}
+.lightbox-caption span {
+  opacity: 0.7;
+  font-size: 0.85rem;
+}
+.lightbox-close,
+.lightbox-nav {
+  position: absolute;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+  line-height: 1;
+}
+.lightbox-close:hover,
+.lightbox-nav:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+.lightbox-close {
+  top: 14px;
+  right: 16px;
+  width: 40px;
+  height: 40px;
+  font-size: 1.6rem;
+}
+.lightbox-nav {
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  margin-top: -24px;
+  font-size: 2rem;
+}
+.lightbox-nav.prev {
+  left: 14px;
+}
+.lightbox-nav.next {
+  right: 14px;
+}
+@media (max-width: 600px) {
+  .lightbox-nav {
+    top: auto;
+    bottom: 70px;
+  }
+}
+
+/* Full screen toggle and close button, side by side in the panel header */
+.panel-actions {
+  display: flex;
+  gap: 8px;
+}
+.panel-actions .close {
+  display: grid;
+  place-items: center;
+}
+
+/* The panel filling the whole tab */
+.panel {
+  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.panel.panel-full {
+  width: 100%;
+}
+.panel-full .panel-body > * {
+  max-width: 1500px;
+  margin-left: auto;
+  margin-right: auto;
+}
+/* With the room, a day's climbs sit side by side */
+.panel-full .climb-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 20px;
+}
+/* Every climb is the same big height, at its own shape (tall or wide) */
+.panel-full .climb .entry-banner {
+  width: auto;
+  height: 65vh;
+  max-width: 100%;
+  max-height: none;
+  object-fit: contain;
+}
+
+/* Spotify panel */
+.now-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #158a43;
+}
+.equalizer {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+.equalizer i {
+  width: 3px;
+  background: #1ed760;
+  border-radius: 1px;
+  animation: equalize 0.9s ease-in-out infinite alternate;
+}
+.equalizer i:nth-child(2) {
+  animation-delay: -0.3s;
+}
+.equalizer i:nth-child(3) {
+  animation-delay: -0.6s;
+}
+@keyframes equalize {
+  from {
+    height: 3px;
+  }
+  to {
+    height: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .equalizer i {
+    animation: none;
+    height: 8px;
+  }
+}
+.track {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  color: inherit;
+  text-decoration: none;
+}
+.track:hover strong {
+  text-decoration: underline;
+}
+.track img {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.track > span:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.track strong,
+.track .meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.track .meta {
+  margin: 0;
+}
+.track.big img {
+  width: 96px;
+  height: 96px;
+  border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+.track.big strong {
+  font-size: 1.1rem;
+}
+.rank {
+  width: 16px;
+  text-align: right;
+  font-weight: 700;
+  opacity: 0.5;
+}
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+.progress .bar {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+}
+.progress .bar div {
+  height: 100%;
+  background: #1ed760;
+  transition: width 1s linear;
+}
+.artists {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 8px;
+}
+.artists a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+.artists img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+  transition: transform 0.2s;
+}
+.artists a:hover img {
+  transform: scale(1.05);
+}
+.spotify-credit {
+  text-align: center;
+}

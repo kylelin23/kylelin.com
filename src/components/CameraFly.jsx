@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { clampInsideRoom } from './House.jsx'
 
 const DURATION = 1.4 // seconds
 const HOME_TARGET = new THREE.Vector3(0, 3, 0)
@@ -25,6 +26,12 @@ const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2
 
 // Where the camera should end up for a goal
 function destination(goal, camera) {
+  if (goal.kind === 'focus' && goal.building.focus) {
+    // A set viewpoint, such as the desk inside the house
+    const { position, target, via } = goal.building.focus
+    const { orbitReach, room } = goal.building.focus
+    return { position: position.clone(), target: target.clone(), via, orbitReach, room }
+  }
   if (goal.kind === 'focus') {
     const [x, y, z] = goal.building.position
     // Look at the shop from outside the city, a little above it
@@ -49,11 +56,19 @@ function destination(goal, camera) {
 }
 
 // Smoothly moves the camera (and what it looks at) whenever `goal` changes
+// Scrolling inside a room: how far one notch moves you, and how quickly the
+// move is eased in (higher is snappier)
+const ROOM_SCROLL_SPEED = 0.003
+const ROOM_SCROLL_EASE = 14
+
 export default function CameraFly({ goal, onArrive }) {
+  const gl = useThree((s) => s.gl)
   const camera = useThree((s) => s.camera)
   const controls = useThree((s) => s.controls)
   const flight = useRef(null)
   const mounted = useRef(false)
+  // The doorway we last flew in through, so the way out uses it too
+  const exitVia = useRef(null)
 
   useEffect(() => {
     if (!controls) return
@@ -63,7 +78,11 @@ export default function CameraFly({ goal, onArrive }) {
       return
     }
     const to = destination(goal, camera)
+    const via = to.via ?? exitVia.current
+    exitVia.current = to.via ?? null
     flight.current = {
+      via,
+      orbitReach: to.orbitReach,
       elapsed: 0,
       fromPosition: camera.position.clone(),
       fromTarget: controls.target.clone(),
@@ -72,16 +91,80 @@ export default function CameraFly({ goal, onArrive }) {
     }
   }, [goal, camera, controls])
 
+  // Inside a room (the house), you look around on the spot and scroll to move
+  // forward and back; the camera may not leave the room
+  const room = goal.kind === 'focus' ? goal.building.focus?.room : null
+  const reach = goal.kind === 'focus' ? goal.building.focus?.orbitReach : null
+
+  // Scrolling adds to a pending move toward wherever the mouse points;
+  // useFrame below eases it in over the next few frames
+  const pendingMove = useRef(new THREE.Vector3())
+  useEffect(() => {
+    if (!room || !controls) return
+    const raycaster = new THREE.Raycaster()
+    const pointer = new THREE.Vector2()
+    const canvas = gl.domElement
+    const onWheel = (e) => {
+      if (flight.current) return
+      e.preventDefault()
+      const rect = canvas.getBoundingClientRect()
+      pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1)
+      raycaster.setFromCamera(pointer, camera)
+      const amount = THREE.MathUtils.clamp(-e.deltaY, -200, 200) * ROOM_SCROLL_SPEED
+      pendingMove.current.addScaledVector(raycaster.ray.direction, amount)
+    }
+    canvas.addEventListener('wheel', onWheel, { passive: false })
+    return () => {
+      canvas.removeEventListener('wheel', onWheel)
+      pendingMove.current.set(0, 0, 0)
+    }
+  }, [room, controls, camera, gl])
+
+  // Runs after OrbitControls has moved the camera this frame
   useFrame((_, delta) => {
     const f = flight.current
-    if (!f || !controls) return
+    if (!controls) return
+    if (!f) {
+      if (!room) return
+      const pending = pendingMove.current
+      if (pending.lengthSq() > 1e-8) {
+        // Move part of the way this frame, keeping the view direction the same
+        const forward = controls.target.clone().sub(camera.position).normalize()
+        const step = pending.clone().multiplyScalar(1 - Math.exp(-ROOM_SCROLL_EASE * delta))
+        const before = camera.position.clone()
+        camera.position.add(step)
+        clampInsideRoom(camera.position, room)
+        pending.sub(step)
+        // Hit a wall: drop the rest of the move
+        if (camera.position.distanceToSquared(before) < step.lengthSq() * 0.25) pending.set(0, 0, 0)
+        controls.target.copy(camera.position).addScaledVector(forward, reach)
+        controls.update()
+      } else {
+        clampInsideRoom(camera.position, room)
+      }
+      return
+    }
     f.elapsed += Math.min(delta, 1 / 30)
     const t = Math.min(f.elapsed / DURATION, 1)
     const e = easeInOutCubic(t)
-    camera.position.lerpVectors(f.fromPosition, f.toPosition, e)
+    if (f.via) {
+      // Curve through the doorway: a quadratic Bezier with `via` as its control point
+      const a = (1 - e) * (1 - e)
+      const b = 2 * (1 - e) * e
+      const c = e * e
+      camera.position.set(0, 0, 0).addScaledVector(f.fromPosition, a).addScaledVector(f.via, b).addScaledVector(f.toPosition, c)
+    } else {
+      camera.position.lerpVectors(f.fromPosition, f.toPosition, e)
+    }
     controls.target.lerpVectors(f.fromTarget, f.toTarget, e)
     controls.update()
     if (t === 1) {
+      if (f.orbitReach) {
+        // Same view, but now orbiting a point in the middle of the room
+        const forward = f.toTarget.clone().sub(f.toPosition).normalize()
+        controls.target.copy(camera.position).addScaledVector(forward, f.orbitReach)
+        controls.update()
+      }
       flight.current = null
       onArrive()
     }
