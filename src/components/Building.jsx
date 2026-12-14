@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import * as THREE from 'three'
+import { SIGN_SCALE } from './viewport.js'
 
 const WIDTH = 2 // along the street
 const DEPTH = 1.4 // front to back
@@ -101,8 +102,8 @@ export default function Building({ project, onSelect }) {
           ))}
         </group>
 
-        {/* Name sign standing on the roof */}
-        <group position={[front - 0.1, height + 0.5, 0]}>
+        {/* Name sign standing on the roof (bigger on phones, raised so its posts still meet the roof) */}
+        <group position={[front - 0.1, height + 0.5 + (SIGN_SCALE - 1) * 0.45, 0]} scale={SIGN_SCALE}>
           {[-0.8, 0.8].map((z) => (
             <mesh key={z} position={[0, -0.25, z]}>
               <boxGeometry args={[0.05, 0.4, 0.05]} />

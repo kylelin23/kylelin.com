@@ -2,6 +2,8 @@ import { useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { seededRandom } from './canal/layout.js'
+import { useSignTexture } from './Building.jsx'
+import { SIGN_SCALE } from './viewport.js'
 
 // Kyle's house: solid from outside, with a furnished room inside.
 // The outer walls only draw their outside faces, so once the camera is
@@ -10,6 +12,12 @@ import { seededRandom } from './canal/layout.js'
 const DEPTH = 2.6 // front to back (x): deep enough for room between the desk and the door
 const WIDTH = 2.2 // side to side (z)
 const WALL = 1.6
+// Home is built a size up from the shops so it stands out (the most it can be and
+// still fit between the fountain and the top tier's edge)
+const HOUSE_SCALE = 1.1
+// The Home sign's size next to the shop signs: a bit bigger on wide screens so it
+// stands out; on phones (where every sign is already scaled up) the same as theirs
+const HOME_SIGN_SCALE = SIGN_SCALE > 1 ? SIGN_SCALE : 1.25
 const INSET = 0.02 // inner walls sit just inside the outer shell
 
 const DESK_TOP = 0.42
@@ -32,9 +40,9 @@ export function deskView(position) {
   const angle = Math.atan2(z, x)
   const toWorld = (lx, ly, lz) =>
     new THREE.Vector3(
-      x + lx * Math.cos(angle) - lz * Math.sin(angle),
-      y + ly,
-      z + lx * Math.sin(angle) + lz * Math.cos(angle),
+      x + (lx * Math.cos(angle) - lz * Math.sin(angle)) * HOUSE_SCALE,
+      y + ly * HOUSE_SCALE,
+      z + (lx * Math.sin(angle) + lz * Math.cos(angle)) * HOUSE_SCALE,
     )
   return {
     target: toWorld(DESK_X, DESK_TOP + 0.05, 0),
@@ -44,7 +52,7 @@ export function deskView(position) {
     // Once there, dragging turns the view on the spot: the orbit point sits
     // this close in front of the camera
     orbitReach: 0.05,
-    room: { origin: new THREE.Vector3(x, y, z), angle, ...ROOM_BOUNDS },
+    room: { origin: new THREE.Vector3(x, y, z), angle, scale: HOUSE_SCALE, ...ROOM_BOUNDS },
   }
 }
 
@@ -65,14 +73,15 @@ export function clampInsideRoom(point, room) {
   const s = Math.sin(room.angle)
   const dx = point.x - room.origin.x
   const dz = point.z - room.origin.z
-  local.set(dx * c + dz * s, point.y - room.origin.y, -dx * s + dz * c)
+  const k = room.scale ?? 1
+  local.set((dx * c + dz * s) / k, (point.y - room.origin.y) / k, (-dx * s + dz * c) / k)
   local.x = THREE.MathUtils.clamp(local.x, room.min[0], room.max[0])
   local.y = THREE.MathUtils.clamp(local.y, room.min[1], room.max[1])
   local.z = THREE.MathUtils.clamp(local.z, room.min[2], room.max[2])
   point.set(
-    room.origin.x + local.x * c - local.z * s,
-    room.origin.y + local.y,
-    room.origin.z + local.x * s + local.z * c,
+    room.origin.x + (local.x * c - local.z * s) * k,
+    room.origin.y + local.y * k,
+    room.origin.z + (local.x * s + local.z * c) * k,
   )
 }
 
@@ -984,12 +993,30 @@ function Bed() {
   )
 }
 
-// The front door seen from inside, lined up with the one outside
-function Door() {
+// The front door seen from inside, lined up with the one outside.
+// Clicking it walks back out to the city; it brightens while you hover.
+function Door({ onLeave }) {
+  const [hovered, setHovered] = useState(false)
   const x = DEPTH / 2 - INSET
   // Faces away from the sun, so it glows a little like the inner walls
+  const glow = hovered ? 0.7 : 0.35
   return (
-    <group position={[x, 0, 0.2]}>
+    <group
+      position={[x, 0, 0.2]}
+      onPointerOver={(e) => {
+        e.stopPropagation()
+        setHovered(true)
+        document.body.style.cursor = 'pointer'
+      }}
+      onPointerOut={() => {
+        setHovered(false)
+        document.body.style.cursor = 'auto'
+      }}
+      onClick={(e) => {
+        e.stopPropagation()
+        onLeave()
+      }}
+    >
       {/* Frame */}
       <mesh position={[-0.01, 0.42, 0]}>
         <boxGeometry args={[0.02, 0.86, 0.53]} />
@@ -998,12 +1025,12 @@ function Door() {
       {/* Door with two raised panels */}
       <mesh position={[-0.02, 0.4, 0]}>
         <boxGeometry args={[0.02, 0.8, 0.45]} />
-        <meshStandardMaterial color="#8d6e63" emissive="#8d6e63" emissiveIntensity={0.35} />
+        <meshStandardMaterial color="#8d6e63" emissive="#8d6e63" emissiveIntensity={glow} />
       </mesh>
       {[0.6, 0.22].map((y) => (
         <mesh key={y} position={[-0.032, y, 0]}>
           <boxGeometry args={[0.006, 0.28, 0.33]} />
-          <meshStandardMaterial color="#7b5e55" emissive="#7b5e55" emissiveIntensity={0.35} />
+          <meshStandardMaterial color="#7b5e55" emissive="#7b5e55" emissiveIntensity={glow} />
         </mesh>
       ))}
       {/* Knob */}
@@ -1115,7 +1142,7 @@ function RecordPlayer({ onOpen }) {
   )
 }
 
-function Room({ onOpenPanel }) {
+function Room({ onOpenPanel, onLeave }) {
   // A little self-lighting so walls facing away from the sun don't turn grey
   const inner = { color: INNER_WALL, emissive: INNER_WALL, emissiveIntensity: 0.35 }
   return (
@@ -1162,7 +1189,7 @@ function Room({ onOpenPanel }) {
 
       <Posters />
       <Bed />
-      <Door />
+      <Door onLeave={onLeave} />
       <Desk />
       <Chair />
       <ClimbingWall onOpen={() => onOpenPanel('climbs')} />
@@ -1171,13 +1198,14 @@ function Room({ onOpenPanel }) {
   )
 }
 
-export default function House({ project, position, onSelect, onOpenPanel }) {
+export default function House({ project, position, onSelect, onOpenPanel, onLeave }) {
   const [hovered, setHovered] = useState(false)
   const facing = -Math.atan2(position[2], position[0])
   const glow = hovered ? 0.3 : 0.1
+  const sign = useSignTexture(project.name, project.color)
 
   return (
-    <group position={position} rotation={[0, facing, 0]}>
+    <group position={position} rotation={[0, facing, 0]} scale={HOUSE_SCALE}>
       {/* Only the outside is clickable, so clicks inside the room act like clicking empty space */}
       <group
         onPointerOver={(e) => {
@@ -1204,6 +1232,21 @@ export default function House({ project, position, onSelect, onOpenPanel }) {
           <meshStandardMaterial color={ROOF_COLOR} flatShading />
         </mesh>
 
+        {/* "Home" sign over the front door, facing the sea gate */}
+        <group
+          position={[DEPTH / 2, WALL - 0.02 - (HOME_SIGN_SCALE - 1) * 0.3, 0]}
+          scale={HOME_SIGN_SCALE / HOUSE_SCALE}
+        >
+          <mesh position={[0.03, 0, 0]} castShadow>
+            <boxGeometry args={[0.05, 0.55, 2.1]} />
+            <meshStandardMaterial color="#5d4037" />
+          </mesh>
+          <mesh position={[0.06, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+            <planeGeometry args={[2, 0.5]} />
+            <meshStandardMaterial map={sign} emissive="#ffffff" emissiveMap={sign} emissiveIntensity={hovered ? 0.6 : 0.25} />
+          </mesh>
+        </group>
+
         {/* Door and windows on the outside */}
         <mesh position={[DEPTH / 2 + 0.01, 0.4, 0.2]}>
           <boxGeometry args={[0.02, 0.8, 0.45]} />
@@ -1221,7 +1264,7 @@ export default function House({ project, position, onSelect, onOpenPanel }) {
         </mesh>
       </group>
 
-      <Room onOpenPanel={onOpenPanel} />
+      <Room onOpenPanel={onOpenPanel} onLeave={onLeave} />
     </group>
   )
 }

@@ -14,10 +14,17 @@ export function fovFor(aspect) {
   return Math.min(70, Math.max(BASE_FOV, fov))
 }
 
-// How much farther back the overview camera sits on narrow screens
+// How far back the overview camera sits (the first view, and coming back to the city).
+// Wide screens get a close view with Home large in the middle. Phones held upright
+// sit a little farther back (their view is narrower), cropping the city's far edges.
 export function overviewScale(aspect) {
-  return aspect < 0.75 ? 1.15 : 1
+  return aspect < 0.75 ? 0.62 : 0.8
 }
+
+// Shop and Home signs are drawn bigger on portrait screens so they stay readable
+// from the overview (checked once at load)
+export const SIGN_SCALE =
+  typeof window !== 'undefined' && window.innerWidth / window.innerHeight < 0.75 ? 1.5 : 1
 
 // Phones and tablets: touch is the main way to point
 export const isTouchScreen = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
