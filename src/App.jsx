@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { Canvas, useThree } from '@react-three/fiber'
 import { Environment, Lightformer, OrbitControls } from '@react-three/drei'
 import City from './components/City.jsx'
 import IntroZoom from './components/IntroZoom.jsx'
 import CameraFly from './components/CameraFly.jsx'
 import InfoCard from './components/InfoCard.jsx'
+import { fovFor, isTouchScreen } from './components/viewport.js'
 import './App.css'
 
 // Things in the house open these panels: the climbing wall and the record player
@@ -15,6 +16,19 @@ const HOME_PANELS = {
 
 // Kept outside the component so the controls don't reset their target on re-render
 const HOME_TARGET = [0, 3, 0]
+
+// Widens the camera's view on tall, narrow screens so the sides aren't cut off
+// (laptops and other wide screens keep the normal view)
+function ResponsiveFov() {
+  const get = useThree((s) => s.get)
+  const { width, height } = useThree((s) => s.size)
+  useEffect(() => {
+    const { camera } = get()
+    camera.fov = fovFor(width / height)
+    camera.updateProjectionMatrix()
+  }, [get, width, height])
+  return null
+}
 
 function App() {
   const [selected, setSelected] = useState(null)
@@ -67,7 +81,14 @@ function App() {
 
   return (
     <>
-      <Canvas shadows dpr={[1, 2]} camera={{ position: [26, 20, 26], fov: 45 }} onPointerMissed={close}>
+      <Canvas
+        shadows
+        // Phones render at a slightly lower resolution to stay smooth and cool
+        dpr={[1, isTouchScreen ? 1.5 : 2]}
+        camera={{ position: [26, 20, 26], fov: 45 }}
+        onPointerMissed={close}
+      >
+        <ResponsiveFov />
         <color attach="background" args={['#9fd3f5']} />
         <fog attach="fog" args={['#9fd3f5', 25, 75]} />
         {/* Reflections and soft fill light from a sky made of light panels, built here (nothing to download) */}
@@ -84,7 +105,7 @@ function App() {
           intensity={1.7}
           color="#fff1dc"
           castShadow
-          shadow-mapSize={[2048, 2048]}
+          shadow-mapSize={isTouchScreen ? [1024, 1024] : [2048, 2048]}
           shadow-bias={-0.0004}
           shadow-normalBias={0.02}
           shadow-camera-left={-19}
@@ -154,16 +175,24 @@ function App() {
       )}
 
       {atHome && !flying && (
-        <button
-          className="back-to-city"
-          onClick={() => {
-            setHomePanel(null)
-            setSelected(null)
-            setFlying(true)
-          }}
-        >
-          ← Back to the city
-        </button>
+        // On phones the panels cover the screen, so these hide while one is open
+        <div className={`home-actions ${homePanel ? 'behind-panel' : ''}`}>
+          {/* Phones can't see the signs from the desk, so they get buttons too */}
+          <div className="home-shortcuts">
+            <button onClick={() => setHomePanel('climbs')}>🧗 Latest Climbs</button>
+            <button onClick={() => setHomePanel('music')}>🎵 What I'm Listening To</button>
+          </div>
+          <button
+            className="back-to-city"
+            onClick={() => {
+              setHomePanel(null)
+              setSelected(null)
+              setFlying(true)
+            }}
+          >
+            ← Back to the city
+          </button>
+        </div>
       )}
     </>
   )

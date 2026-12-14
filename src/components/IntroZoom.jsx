@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { overviewScale } from './viewport.js'
 
 // Camera fly-in that plays once, after the start button is clicked:
 // starts far out over the sea, sweeps around, and settles on the city.
@@ -25,9 +26,11 @@ export default function IntroZoom({ playing, onDone }) {
     const t = Math.min(elapsed.current / DURATION, 1)
     const e = easeOutCubic(t)
 
-    const distance = lerp(FROM.distance, TO.distance, e)
+    // Ends farther back on narrow screens so the whole city fits
+    const scale = overviewScale(camera.aspect)
+    const distance = lerp(FROM.distance, TO.distance * scale, e)
     const angle = lerp(FROM.angle, TO.angle, e)
-    const height = lerp(FROM.height, TO.height, e)
+    const height = lerp(FROM.height, TO.height * scale, e)
     camera.position.set(
       TARGET[0] + distance * Math.cos(angle),
       TARGET[1] + height,
