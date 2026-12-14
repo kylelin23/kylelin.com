@@ -1,5 +1,6 @@
 import Building from './Building.jsx'
 import Gate from './Gate.jsx'
+import House, { deskView } from './House.jsx'
 import Tree from './landmarks/Tree.jsx'
 import Fountain from './canal/Fountain.jsx'
 import BoatRing from './canal/Boats.jsx'
@@ -54,7 +55,7 @@ function StraightCanal({ angle }) {
   )
 }
 
-export default function City({ onSelect }) {
+export default function City({ onSelect, onOpenPanel }) {
   const placed = shops.slice(0, PROJECT_SPOTS.length).map((shop, i) => {
     const [tier, angle, radius] = PROJECT_SPOTS[i]
     return {
@@ -63,6 +64,16 @@ export default function City({ onSelect }) {
       position: shop.kind === 'gate' ? polar(GATE_RADIUS, GATE_ANGLE, 0) : polar(radius, angle, TIERS[tier].top),
     }
   })
+
+  // Home is a gate out at sea plus a house on its spot just inside the city.
+  // Clicking either one flies the camera in to the desk inside the house.
+  const homeIndex = placed.findIndex((shop) => shop.kind === 'gate')
+  let housePosition = null
+  if (homeIndex !== -1) {
+    const [tier, angle, radius] = PROJECT_SPOTS[homeIndex]
+    housePosition = polar(radius, angle, TIERS[tier].top)
+    placed[homeIndex].focus = deskView(housePosition)
+  }
 
   return (
     <group>
@@ -104,6 +115,8 @@ export default function City({ onSelect }) {
 
       <Shipyard angle={0} />
       <Shipyard angle={Math.PI} />
+
+      {housePosition && <House project={placed[homeIndex]} position={housePosition} onSelect={onSelect} onOpenPanel={onOpenPanel} />}
 
       {placed.map((shop) => (
         shop.kind === 'gate' ? (
