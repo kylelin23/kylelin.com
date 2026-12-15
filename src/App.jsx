@@ -8,10 +8,11 @@ import InfoCard from './components/InfoCard.jsx'
 import { fovFor, isTouchScreen } from './components/viewport.js'
 import './App.css'
 
-// Things in the house open these panels: the climbing wall and the record player
+// Things in the house open these panels: the climbing wall, the record player and the TV
 const HOME_PANELS = {
   climbs: { id: 'climbs', name: 'Latest Climbs', color: '#e57373' },
   music: { id: 'music', name: "What I'm Listening To", color: '#1ed760' },
+  dances: { id: 'dances', name: 'Dance Videos', color: '#ce93d8' },
 }
 
 // Kept outside the component so the controls don't reset their target on re-render
@@ -36,7 +37,7 @@ function App() {
   const [startScreen, setStartScreen] = useState(true)
   const [introDone, setIntroDone] = useState(false)
   const [flying, setFlying] = useState(false)
-  // Which house panel is open: 'climbs', 'music' or null
+  // Which house panel is open: 'climbs', 'music', 'dances' or null
   const [homePanel, setHomePanel] = useState(null)
 
   const select = (shop) => {
@@ -133,7 +134,13 @@ function App() {
           shadow-camera-top={19}
           shadow-camera-bottom={-19}
         />
-        <City onSelect={select} onOpenPanel={(id) => atHome && !flying && setHomePanel(id)} onLeaveHome={leaveHome} />
+        <City
+          onSelect={select}
+          onOpenPanel={(id) => atHome && !flying && setHomePanel(id)}
+          onLeaveHome={leaveHome}
+          // Clicks on the room's walls, floor and furniture act like clicking empty space
+          onRoomClick={close}
+        />
         {!introDone && <IntroZoom playing={started} onDone={() => setIntroDone(true)} />}
         {introDone && <CameraFly goal={goal} onArrive={() => setFlying(false)} />}
         <OrbitControls
@@ -205,6 +212,7 @@ function App() {
           <div className="home-shortcuts">
             <button onClick={() => setHomePanel('climbs')}>🧗 Latest Climbs</button>
             <button onClick={() => setHomePanel('music')}>🎵 What I'm Listening To</button>
+            <button onClick={() => setHomePanel('dances')}>💃 Dance Videos</button>
           </div>
           <button
             className="back-to-city"

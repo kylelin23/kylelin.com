@@ -110,7 +110,7 @@ function StraightCanal({ angle, fromSpring = false }) {
   )
 }
 
-export default function City({ onSelect, onOpenPanel, onLeaveHome }) {
+export default function City({ onSelect, onOpenPanel, onLeaveHome, onRoomClick }) {
   const placed = shops.slice(0, PROJECT_SPOTS.length).map((shop, i) => {
     const [tier, angle, radius] = PROJECT_SPOTS[i]
     return {
@@ -181,7 +181,7 @@ export default function City({ onSelect, onOpenPanel, onLeaveHome }) {
       <Shipyard angle={0} />
       <Shipyard angle={Math.PI} />
 
-      {housePosition && <House project={placed[homeIndex]} position={housePosition} onSelect={onSelect} onOpenPanel={onOpenPanel} onLeave={onLeaveHome} />}
+      {housePosition && <House project={placed[homeIndex]} position={housePosition} onSelect={onSelect} onOpenPanel={onOpenPanel} onLeave={onLeaveHome} onEmptyClick={onRoomClick} />}
 
       {placed.map((shop) => (
         shop.kind === 'gate' ? (

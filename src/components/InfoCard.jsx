@@ -2,6 +2,10 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { climbs } from '../data/climbs.js'
+import { dances } from '../data/dances.js'
+
+// Panels of photo and video days: wider, and able to fill the tab
+const MEDIA_PANELS = ['climbs', 'dances']
 
 function ExternalLink({ href, children }) {
   const external = !href.startsWith('mailto:')
@@ -116,7 +120,9 @@ function Content({ shop }) {
         </>
       )
     case 'climbs':
-      return <Climbs />
+      return <MediaDays days={climbs} kind="Climbing" empty="No climbs logged yet. Check back soon." />
+    case 'dances':
+      return <MediaDays days={dances} kind="Dancing" empty="No dance videos yet. Check back soon." />
     case 'music':
       return <Music />
     default:
@@ -130,12 +136,13 @@ const EXPAND_ICON = (
   </svg>
 )
 
-// Climbing days, newest first. Every photo and video has a full screen button.
-function Climbs() {
+// Days of photos and videos (climbs, dances), newest first. Every photo and
+// video has a full screen button. A day without a place is headed by its date.
+function MediaDays({ days, kind, empty }) {
   // Index into `all` of the item shown full screen, or null
   const [open, setOpen] = useState(null)
-  if (climbs.length === 0) return <p className="meta">No climbs logged yet. Check back soon.</p>
-  const latest = [...climbs].sort((a, b) => b.date.localeCompare(a.date))
+  if (days.length === 0) return <p className="meta">{empty}</p>
+  const latest = [...days].sort((a, b) => b.date.localeCompare(a.date))
   const all = latest.flatMap((day) => day.media.map((item) => ({ ...item, day })))
 
   const expand = (item, event) => {
@@ -148,8 +155,8 @@ function Climbs() {
     <>
       {latest.map((day) => (
         <div className="entry" key={day.date}>
-          <h3>{day.place || 'Climbing'}</h3>
-          <p className="meta">{formatDate(day.date)}</p>
+          <h3>{day.place || formatDate(day.date)}</h3>
+          {day.place && <p className="meta">{formatDate(day.date)}</p>}
           <div className="climb-grid">
           {day.media.map((item) => (
             <figure className="climb" key={item.photo ?? item.video}>
@@ -158,7 +165,7 @@ function Climbs() {
                   <img
                     className="entry-banner"
                     src={item.photo}
-                    alt={item.title ?? `Climbing at ${day.place}`}
+                    alt={item.title ?? kind}
                     onClick={(e) => expand(item, e)}
                   />
                 )}
@@ -180,14 +187,14 @@ function Climbs() {
           </div>
         </div>
       ))}
-      {open !== null && <Lightbox items={all} index={open} onChange={setOpen} onClose={() => setOpen(null)} />}
+      {open !== null && <Lightbox items={all} kind={kind} index={open} onChange={setOpen} onClose={() => setOpen(null)} />}
     </>
   )
 }
 
 // A photo or video filling the whole screen. Esc closes it, arrow keys step
-// through every climb. Rendered on <body>, outside the blurred panel.
-function Lightbox({ items, index, onChange, onClose }) {
+// through every item. Rendered on <body>, outside the blurred panel.
+function Lightbox({ items, kind, index, onChange, onClose }) {
   const item = items[index]
   const step = (by) => onChange((index + by + items.length) % items.length)
 
@@ -204,15 +211,15 @@ function Lightbox({ items, index, onChange, onClose }) {
   })
 
   return createPortal(
-    <div className="lightbox" onClick={onClose} role="dialog" aria-label="Full screen climb">
+    <div className="lightbox" onClick={onClose} role="dialog" aria-label={`Full screen: ${kind.toLowerCase()}`}>
       <div className="lightbox-media" onClick={(e) => e.stopPropagation()}>
-        {item.photo && <img src={item.photo} alt={item.title ?? `Climbing at ${item.day.place}`} />}
+        {item.photo && <img src={item.photo} alt={item.title ?? kind} />}
         {item.video && <video key={item.video} src={item.video} controls autoPlay playsInline />}
       </div>
       <div className="lightbox-caption" onClick={(e) => e.stopPropagation()}>
         {item.title && <strong>{item.title}</strong>}
         <span>
-          {item.day.place} · {formatDate(item.day.date)}
+          {[item.day.place, formatDate(item.day.date)].filter(Boolean).join(' · ')}
         </span>
       </div>
       <button className="lightbox-close" onClick={onClose} aria-label="Close">
@@ -350,14 +357,15 @@ function Music() {
 export default function InfoCard({ shop, onClose }) {
   // Whether the panel fills the whole tab instead of sitting on the right
   const [full, setFull] = useState(false)
-  const classes = ['panel', shop.id === 'climbs' && 'panel-wide', full && 'panel-full'].filter(Boolean).join(' ')
+  const media = MEDIA_PANELS.includes(shop.id)
+  const classes = ['panel', media && 'panel-wide', full && 'panel-full'].filter(Boolean).join(' ')
   return (
     <aside className={classes} style={{ '--accent': shop.color }}>
       <header className="panel-header">
         <h2>{shop.name}</h2>
         <div className="panel-actions">
-          {/* Only the climbs panel can fill the tab */}
-          {shop.id === 'climbs' && (
+          {/* Only the photo and video panels can fill the tab */}
+          {media && (
           <button
             className="close panel-fullscreen"
             onClick={() => setFull(!full)}

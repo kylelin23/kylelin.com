@@ -45,7 +45,8 @@ export function deskView(position) {
       z + (lx * Math.sin(angle) + lz * Math.cos(angle)) * HOUSE_SCALE,
     )
   return {
-    target: toWorld(DESK_X, DESK_TOP + 0.05, 0),
+    // Aimed a little above the desk so the TV on the wall above it is in view too
+    target: toWorld(DESK_X, DESK_TOP + 0.2, 0),
     // Just behind the chair, looking down at the desk
     position: toWorld(DESK_X + 0.9, 1.05, 0.2),
     via: toWorld(DEPTH / 2 + 2.3, 1.1, 0.2),
@@ -1142,11 +1143,144 @@ function RecordPlayer({ onOpen }) {
   )
 }
 
-function Room({ onOpenPanel, onLeave }) {
+// A flat-screen TV mounted on the back wall above the desk, so it's in view as
+// soon as you come in. Its screen shows a "click me" card; clicking it opens the
+// dance videos panel. Local +z points out from the wall into the room.
+const TV = { y: 0.85, z: 0, width: 0.46, height: 0.27, depth: 0.025, standoff: 0.02 }
+
+function useDanceScreenTexture() {
+  return useMemo(() => {
+    const W = 512
+    const H = 288
+    const canvas = document.createElement('canvas')
+    canvas.width = W
+    canvas.height = H
+    const ctx = canvas.getContext('2d')
+    const bg = ctx.createLinearGradient(0, 0, W, H)
+    bg.addColorStop(0, '#2a0f4a')
+    bg.addColorStop(1, '#8e2470')
+    ctx.fillStyle = bg
+    ctx.fillRect(0, 0, W, H)
+
+    // Spotlight cone from the top, like a stage
+    const spot = ctx.createRadialGradient(W / 2, 40, 10, W / 2, 120, 260)
+    spot.addColorStop(0, 'rgba(255, 255, 255, 0.18)')
+    spot.addColorStop(1, 'rgba(255, 255, 255, 0)')
+    ctx.fillStyle = spot
+    ctx.fillRect(0, 0, W, H)
+
+    // Music notes scattered around the edges
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)'
+    ctx.font = '34px Arial, sans-serif'
+    ctx.textAlign = 'center'
+    for (const [x, y, note] of [
+      [44, 60, '♪'],
+      [470, 74, '♫'],
+      [60, 250, '♫'],
+      [462, 244, '♪'],
+    ]) {
+      ctx.fillText(note, x, y)
+    }
+
+    // Play button
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)'
+    ctx.beginPath()
+    ctx.arc(W / 2, 70, 30, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#8e2470'
+    ctx.beginPath()
+    ctx.moveTo(W / 2 - 9, 54)
+    ctx.lineTo(W / 2 + 15, 70)
+    ctx.lineTo(W / 2 - 9, 86)
+    ctx.closePath()
+    ctx.fill()
+
+    ctx.fillStyle = '#ffca28'
+    ctx.font = '900 64px "Arial Black", Impact, sans-serif'
+    ctx.fillText('CLICK ME!', W / 2, 172)
+    ctx.fillStyle = '#ffffff'
+    ctx.font = 'bold 34px Arial, sans-serif'
+    ctx.fillText('to see my dance videos', W / 2, 226)
+
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.colorSpace = THREE.SRGBColorSpace
+    texture.anisotropy = 4
+    return texture
+  }, [])
+}
+
+function DanceTV({ onOpen }) {
+  const [hovered, setHovered] = useState(false)
+  const screen = useDanceScreenTexture()
+  const screenMaterial = useRef()
+  // The screen flickers gently like a playing TV, and lights up on hover
+  useFrame(({ clock }) => {
+    if (!screenMaterial.current) return
+    const t = clock.elapsedTime
+    screenMaterial.current.emissiveIntensity = (hovered ? 0.75 : 0.45) + Math.sin(t * 7) * 0.03 + Math.sin(t * 2.3) * 0.04
+  })
+  const { width, height, depth, standoff } = TV
+  const tvY = 0
+  const tvZ = standoff + depth / 2
+
+  return (
+    <group
+      position={[-DEPTH / 2 + INSET, TV.y, TV.z]}
+      rotation={[0, Math.PI / 2, 0]}
+      onPointerOver={(e) => {
+        e.stopPropagation()
+        setHovered(true)
+        document.body.style.cursor = 'pointer'
+      }}
+      onPointerOut={() => {
+        setHovered(false)
+        document.body.style.cursor = 'auto'
+      }}
+      onClick={(e) => {
+        e.stopPropagation()
+        onOpen()
+      }}
+    >
+      {/* Wall bracket holding the TV just off the wall */}
+      <mesh position={[0, 0, standoff / 2]}>
+        <boxGeometry args={[0.14, 0.1, standoff]} />
+        <meshStandardMaterial color="#212121" metalness={0.4} roughness={0.4} />
+      </mesh>
+
+      {/* The TV: thin black body with the glowing screen on the front */}
+      <mesh position={[0, tvY, tvZ]}>
+        <boxGeometry args={[width, height, depth]} />
+        <meshStandardMaterial color="#111" roughness={0.4} />
+      </mesh>
+      <mesh position={[0, tvY + 0.004, tvZ + depth / 2 + 0.001]}>
+        <planeGeometry args={[width - 0.03, height - 0.038]} />
+        <meshStandardMaterial ref={screenMaterial} map={screen} emissive="#ffffff" emissiveMap={screen} emissiveIntensity={0.45} />
+      </mesh>
+      {/* Power light on the bottom bezel */}
+      <mesh position={[width / 2 - 0.03, tvY - height / 2 + 0.008, tvZ + depth / 2 + 0.001]}>
+        <circleGeometry args={[0.004, 10]} />
+        <meshStandardMaterial color="#ff5252" emissive="#ff5252" emissiveIntensity={2} />
+      </mesh>
+      {/* Soft purple glow cast from the screen into the room */}
+      <pointLight position={[0, tvY, tvZ + 0.2]} color="#e1a6ff" intensity={hovered ? 0.5 : 0.25} distance={1} />
+    </group>
+  )
+}
+
+function Room({ onOpenPanel, onLeave, onEmptyClick }) {
   // A little self-lighting so walls facing away from the sun don't turn grey
   const inner = { color: INNER_WALL, emissive: INNER_WALL, emissiveIntensity: 0.35 }
   return (
-    <group>
+    // Hovers and clicks on anything in the room stop here, so they can't pass
+    // through the walls to the shops outside. The TV, climbing wall, record player
+    // and door handle their own; a click on anything else counts as empty space.
+    <group
+      onPointerOver={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation()
+        onEmptyClick()
+      }}
+    >
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
         <planeGeometry args={[DEPTH - 2 * INSET, WIDTH - 2 * INSET]} />
         <meshStandardMaterial color={FLOOR} />
@@ -1177,16 +1311,6 @@ function Room({ onOpenPanel, onLeave }) {
         <meshStandardMaterial {...inner} />
       </mesh>
 
-      {/* A framed picture above the desk */}
-      <mesh rotation={[0, Math.PI / 2, 0]} position={[-DEPTH / 2 + INSET + 0.01, 1.05, 0]}>
-        <planeGeometry args={[0.5, 0.34]} />
-        <meshStandardMaterial color="#5d4037" />
-      </mesh>
-      <mesh rotation={[0, Math.PI / 2, 0]} position={[-DEPTH / 2 + INSET + 0.015, 1.05, 0]}>
-        <planeGeometry args={[0.42, 0.26]} />
-        <meshStandardMaterial color="#9fd3f5" />
-      </mesh>
-
       <Posters />
       <Bed />
       <Door onLeave={onLeave} />
@@ -1194,11 +1318,12 @@ function Room({ onOpenPanel, onLeave }) {
       <Chair />
       <ClimbingWall onOpen={() => onOpenPanel('climbs')} />
       <RecordPlayer onOpen={() => onOpenPanel('music')} />
+      <DanceTV onOpen={() => onOpenPanel('dances')} />
     </group>
   )
 }
 
-export default function House({ project, position, onSelect, onOpenPanel, onLeave }) {
+export default function House({ project, position, onSelect, onOpenPanel, onLeave, onEmptyClick }) {
   const [hovered, setHovered] = useState(false)
   const facing = -Math.atan2(position[2], position[0])
   const glow = hovered ? 0.3 : 0.1
@@ -1206,7 +1331,7 @@ export default function House({ project, position, onSelect, onOpenPanel, onLeav
 
   return (
     <group position={position} rotation={[0, facing, 0]} scale={HOUSE_SCALE}>
-      {/* Only the outside is clickable, so clicks inside the room act like clicking empty space */}
+      {/* The outside: clicking it goes to the house (the room inside catches its own clicks) */}
       <group
         onPointerOver={(e) => {
           e.stopPropagation()
@@ -1264,7 +1389,7 @@ export default function House({ project, position, onSelect, onOpenPanel, onLeav
         </mesh>
       </group>
 
-      <Room onOpenPanel={onOpenPanel} onLeave={onLeave} />
+      <Room onOpenPanel={onOpenPanel} onLeave={onLeave} onEmptyClick={onEmptyClick} />
     </group>
   )
 }
