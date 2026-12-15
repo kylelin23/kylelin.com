@@ -3,6 +3,13 @@
 // gets its own title (and an optional `grade`, e.g. 'V5'). Files live in public/climbs/.
 export const climbs = [
   {
+    date: '2026-12-14',
+    place: 'The Pad Climbing, San Luis Obispo, CA',
+    media: [
+      { video: '/climbs/2026-12-14-1.mp4', title: 'Dynamic V7 Move' },
+    ],
+  },
+  {
     date: '2026-12-11',
     place: 'The Pad Climbing, San Luis Obispo, CA',
     media: [
