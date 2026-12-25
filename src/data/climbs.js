@@ -3,6 +3,13 @@
 // gets its own title (and an optional `grade`, e.g. 'V5'). Files live in public/climbs/.
 export const climbs = [
   {
+    date: '2026-12-24',
+    place: 'Hyperion Climbing, Redwood City, CA',
+    media: [
+      { video: '/climbs/2026-12-24-1.mp4', title: 'Pumpy Endurance Climb' },
+    ],
+  },
+  {
     date: '2026-12-21',
     place: 'Movement Bouldering Gym, Santa Clara, CA',
     media: [

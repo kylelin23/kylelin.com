@@ -154,12 +154,19 @@ function MediaDays({ days, kind, empty }) {
   return (
     <>
       {latest.map((day) => (
-        <div className="entry" key={day.date}>
-          <h3>{day.place || formatDate(day.date)}</h3>
-          {day.place && <p className="meta">{formatDate(day.date)}</p>}
+        <div className="entry media-day" key={day.date}>
+          <h3>
+            {day.place && `${day.place} · `}
+            {formatDate(day.date)}
+          </h3>
           <div className="climb-grid">
           {day.media.map((item) => (
             <figure className="climb" key={item.photo ?? item.video}>
+              {(item.title || item.grade) && (
+                <figcaption>
+                  {item.title} {item.grade && <span className="grade">{item.grade}</span>}
+                </figcaption>
+              )}
               <div className="climb-media">
                 {item.photo && (
                   <img
@@ -177,11 +184,6 @@ function MediaDays({ days, kind, empty }) {
                   {EXPAND_ICON}
                 </button>
               </div>
-              {(item.title || item.grade) && (
-                <figcaption>
-                  {item.title} {item.grade && <span className="grade">{item.grade}</span>}
-                </figcaption>
-              )}
             </figure>
           ))}
           </div>
